@@ -8,6 +8,7 @@
  * payment-switch service. Otherwise they operate on the local PostgreSQL tables
  * so the PWA remains fully functional as a standalone deployment.
  */
+import { simulationAllowed } from "./simulation";
 import { z } from "zod";
 import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
@@ -139,6 +140,9 @@ export const paymentSwitchRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
+      if (!simulationAllowed(process.env)) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Simulation only. Use a verified external settlement adapter." });
+      }
       // Check kill switch
       const ks = await (await requireDb()).select().from(psKillSwitchState).orderBy(desc(psKillSwitchState.id)).limit(1);
       if (ks[0]?.isActive) {
@@ -345,6 +349,9 @@ export const paymentSwitchRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
+      if (!simulationAllowed(process.env)) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Simulation only. Use a verified external settlement adapter." });
+      }
       const id = `set_${crypto.randomBytes(12).toString("hex")}`;
       const batchId = `batch_${Date.now()}`;
       const tbBatchId = generateTbTransferId();
@@ -707,6 +714,9 @@ export const paymentSwitchRouter = router({
       purpose: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+      if (!simulationAllowed(process.env)) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Simulation only. Use a verified external settlement adapter." });
+      }
       const db = await requireDb();
 
       // ── Kill switch check ──────────────────────────────────────────────────
