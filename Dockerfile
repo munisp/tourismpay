@@ -12,6 +12,11 @@ COPY patches/ ./patches/
 RUN pnpm install --frozen-lockfile
 
 # ─── Build ────────────────────────────────────────────────────────────────────
+FROM base AS runtime-deps
+COPY package.json pnpm-lock.yaml ./
+COPY patches/ ./patches/
+RUN pnpm install --frozen-lockfile --prod
+
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -23,8 +28,8 @@ FROM base AS production
 ENV NODE_ENV=production
 ENV PORT=3000
 
-# Only copy production node_modules (exclude devDependencies)
-COPY --from=deps /app/node_modules ./node_modules
+USER node
+COPY --from=runtime-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./
 COPY --from=build /app/drizzle ./drizzle
